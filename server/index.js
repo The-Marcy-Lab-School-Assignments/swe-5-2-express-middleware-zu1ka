@@ -49,6 +49,44 @@ const quotes = [
 // TODO: Add a catch-all fallback that responds with 404 and { error: 'Not found: <url>' }
 // Use app.use() and place it after all other routes
 
+const logRoutes = (req, res, next) => {
+  const timestamp = new Date().toISOString();
+  console.log(`[${timestamp}] ${req.method} ${req.url}`);
+  next();
+};
+
+app.use(logRoutes);
+
+app.use(
+  express.static(path.join(__dirname, '../frontend'))
+);
+
+const listQuotes = (req, res) => {
+  const { topic } = req.query;
+
+  if (topic) {
+    const filtered = quotes.filter(q => q.topic === topic);
+    return res.json(filtered);
+  }
+
+  res.json(quotes);
+};
+
+const getQuote = (req, res) => {
+  const id = Number(req.params.id);
+
+  const foundQuote = quotes.find(q => q.id === id);
+
+  if (!foundQuote) {
+    return res.status(404).json({ error: `No quote with id ${id}` });
+  }
+  res.json(foundQuote);
+};
+app.get('/api/quotes', listQuotes);
+app.get('/api/quotes/:id', getQuote);
+app.use((req, res) => {
+  res.status(404).json({ error: `Not found: ${req.originalUrl}` });
+});
 
 
 app.listen(port, () => {
